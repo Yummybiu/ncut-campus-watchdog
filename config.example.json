@@ -1,0 +1,51 @@
+{
+  "portal": {
+    "baseUrls": [
+      "https://ip.ncut.edu.cn"
+    ],
+    "address": "10.0.0.250",
+    "adapter": "srun",
+    "acId": "1",
+    "n": "200",
+    "type": "1",
+    "encVer": "srun_bx1",
+    "requestTimeoutSeconds": 8,
+    "ignoreTlsErrors": false,
+    "allowInsecureHttp": false
+  },
+  "probes": [
+    {
+      "name": "Cloudflare",
+      "url": "https://1.1.1.1/cdn-cgi/trace",
+      "address": "1.1.1.1",
+      "expectedPattern": "(^|\\n)ip=",
+      "required": true
+    },
+    {
+      "name": "AliDNS",
+      "url": "https://223.5.5.5/resolve?name=example.com&type=A",
+      "address": "223.5.5.5",
+      "expectedPattern": "\"Status\":0",
+      "required": true
+    },
+    {
+      "name": "Microsoft NCSI",
+      "url": "http://www.msftconnecttest.com/connecttest.txt",
+      "address": "13.107.4.52",
+      "expectedText": "Microsoft Connect Test",
+      "required": false
+    }
+  ],
+  "monitor": {
+    "intervalSeconds": 30,
+    "failureThreshold": 3,
+    "cooldownMinutes": 15,
+    "maxActionsPerHour": 3,
+    "postLoginDelaySeconds": 8,
+    "fallbackReloginWhenQuotaUnknown": false
+  },
+  "logging": {
+    "maxBytes": 2097152,
+    "keepFiles": 3
+  }
+}
