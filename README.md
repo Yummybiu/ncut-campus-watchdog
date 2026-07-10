@@ -49,7 +49,7 @@ Microsoft Edge 仅在使用“手动访问门户”功能时需要。
 ### 1. 获取项目
 
 ```powershell
-git clone https://github.com/Yummybiu/-.git ncut-campus-watchdog
+git clone https://github.com/Yummybiu/ncut-campus-watchdog.git
 cd ncut-campus-watchdog
 node --version
 ```
