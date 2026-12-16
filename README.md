@@ -1,7 +1,8 @@
 # NCUT Campus Watchdog
 
-在 **V2rayN / sing-box TUN 保持开启**的情况下，监测北方工业大学校园网连接，并在满足严格条件时自动刷新本人账号的认证会话。
+适用于 Windows 的校园网连接监测工具。它在检测到连续连接失败后核对本人账号的会话状态，按规则尝试恢复连接，并在失败后延长重试间隔。支持本机启用 TUN 的环境。
 
+[![tests](https://github.com/Yummybiu/ncut-campus-watchdog/actions/workflows/tests.yml/badge.svg)](https://github.com/Yummybiu/ncut-campus-watchdog/actions/workflows/tests.yml)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
 ![PowerShell](https://img.shields.io/badge/PowerShell-5.1-5391FE?logo=powershell&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?logo=nodedotjs&logoColor=white)
@@ -9,6 +10,21 @@
 
 > [!IMPORTANT]
 > 本工具只适用于本人校园网账号的连接恢复，不会增加流量或绕过学校计费规则。请遵守学校网络管理规定。
+
+## 先运行本地测试
+
+如只想了解程序如何处理断线和重试，可以在安装 Node.js 22 的电脑上运行下面的命令。测试使用本地模拟服务，无需校园网账号或管理员权限，也不会安装计划任务。
+
+```powershell
+git clone https://github.com/Yummybiu/ncut-campus-watchdog.git
+cd ncut-campus-watchdog
+npm.cmd run check
+npm.cmd test
+```
+
+如果当前 Node.js 进程启用了环境代理，测试域名 `portal.test` 可能被转发到代理服务。可在独立 PowerShell 窗口中先运行 `$env:NODE_USE_ENV_PROXY="0"`，再运行上述测试。
+
+[状态判断](src/watchdog.js) · [门户响应处理](src/portal.js) · [重试和限流测试](tests/watchdog.test.js)
 
 ## 功能概览
 
