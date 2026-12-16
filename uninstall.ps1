@@ -1,3 +1,14 @@
+<#
+.SYNOPSIS
+Remove the NCUT monitor tasks, managed routes and installation files.
+
+.PARAMETER KeepData
+Keep the per-user directory, including the app, settings, protected
+credentials, logs and any portal browser data.
+
+.EXAMPLE
+.\uninstall.ps1 -KeepData
+#>
 [CmdletBinding()]
 param(
     [switch]$KeepData
@@ -192,7 +203,7 @@ elseif (-not $KeepData -and (Test-Path -LiteralPath $installRoot)) {
     Remove-TreeWithoutFollowingLinks -Path $installRoot
 }
 
-Write-Host 'NCUT Campus Watchdog has been uninstalled.'
+Write-Host 'NCUT Campus Watchdog uninstall finished. Check any warnings above for files or tasks left in place.'
 if ($KeepData) {
-    Write-Host "Configuration and logs were kept at: $installRoot"
+    Write-Host "Kept the app, settings, saved credentials, logs and any browser data in $installRoot"
 }

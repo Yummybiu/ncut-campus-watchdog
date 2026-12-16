@@ -1,3 +1,30 @@
+<#
+.SYNOPSIS
+Check NCUT connectivity and reconnect the configured account when needed.
+
+.DESCRIPTION
+Each check tests internet access first. After repeated failures the monitor
+queries the campus portal before deciding whether to sign in again.
+
+.PARAMETER Once
+Run one check and exit. A check can sign in or out unless you add -DryRun.
+
+.PARAMETER DryRun
+Skip sign-in and sign-out. Network requests, local state updates and logging
+still take place. Combine with -Once for a single check.
+
+.PARAMETER Diagnose
+Print probe and portal diagnostics as JSON and exit without signing in or out.
+
+.PARAMETER InstallRoot
+Directory containing config.json, credentials.json and the data folder.
+
+.EXAMPLE
+.\watchdog.ps1 -Once -DryRun
+
+.EXAMPLE
+.\watchdog.ps1 -Diagnose
+#>
 [CmdletBinding()]
 param(
     [switch]$Once,

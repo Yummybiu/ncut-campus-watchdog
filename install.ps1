@@ -1,3 +1,21 @@
+<#
+.SYNOPSIS
+Install or update the NCUT connectivity monitor for the current Windows user.
+
+.PARAMETER Username
+Campus account to monitor.
+
+.PARAMETER DoNotStart
+Leave the main task stopped after installation. The installer still runs
+diagnostics and starts the route helper. The monitor can start at next logon.
+
+.PARAMETER AllowFallbackRelogin
+Allow a new login when the portal cannot report the remaining quota.
+Omitting this switch preserves the current setting on upgrades.
+
+.EXAMPLE
+.\install.ps1 -DoNotStart
+#>
 [CmdletBinding()]
 param(
     [string]$Username,
@@ -566,7 +584,7 @@ try {
     }
     $watchdogScript = Join-Path $appStage 'watchdog.ps1'
     $routeHelper = Join-Path $routeStage 'route-helper.ps1'
-    Write-Host 'Creating direct host routes and running a read-only diagnosis...'
+    Write-Host 'Setting up the portal route and checking connectivity without signing in...'
     & $routeHelper -Once
     & $watchdogScript -Diagnose -InstallRoot $installRoot
     if ($LASTEXITCODE -ne 0) {
@@ -605,7 +623,7 @@ try {
         -Trigger $trigger `
         -Principal $principal `
         -Settings $settings `
-        -Description 'Monitors NCUT campus connectivity and conservatively refreshes an exhausted portal session.' `
+        -Description 'Checks internet access and the NCUT portal session before attempting to reconnect.' `
         -Force | Out-Null
 
     $routeAction = New-ScheduledTaskAction -Execute $windowsPowerShell -Argument $expectedRouteTaskArguments
@@ -625,7 +643,7 @@ try {
         -Trigger $routeTrigger `
         -Principal $routePrincipal `
         -Settings $routeSettings `
-        -Description 'Maintains direct physical host routes used by the NCUT campus watchdog.' `
+        -Description 'Routes NCUT portal requests through the physical network adapter.' `
         -Force | Out-Null
 
     Start-ScheduledTask -TaskPath $taskPath -TaskName $routeTaskName
@@ -778,8 +796,17 @@ finally {
     }
 }
 
-Write-Host "Installed: $installRoot"
-Write-Host "Scheduled task: $taskName"
-Write-Host "Route task: $routeTaskName"
-Write-Host "Log: $(Join-Path $dataRoot 'watchdog.log')"
-Write-Host 'Use the task for normal operation. Run watchdog.ps1 -Once -DryRun for a no-change test.'
+Write-Host "Installed in $installRoot"
+Write-Host "Route helper running: $routeTaskName"
+Write-Host "Log file: $(Join-Path $dataRoot 'watchdog.log')"
+if ($DoNotStart) {
+    Write-Host "The monitor is registered but was not started. It can start at your next Windows logon."
+    Write-Host 'To check connectivity once without signing in or out, run the following in PowerShell.'
+    Write-Host 'The check still sends network requests and updates local state.'
+    Write-Host ('  & "{0}" -Once -DryRun' -f $expectedWatchdogScript)
+    Write-Host 'To start monitoring now, run'
+    Write-Host ("  Start-ScheduledTask -TaskPath '{0}' -TaskName '{1}'" -f $taskPath, $taskName)
+}
+else {
+    Write-Host "Monitor running: $taskName"
+}

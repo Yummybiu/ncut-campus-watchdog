@@ -400,14 +400,14 @@ class Watchdog {
 
   async performAction(decision, portalStatus) {
     if (this.dryRun) {
-      this.logger.warn('Dry run: authentication action suppressed', decision);
+      this.logger.warn('Dry run. Skipped the planned sign-in or sign-out.', decision);
       return { attempted: false, succeeded: false, dryRun: true };
     }
 
     let succeeded = false;
     try {
       if (decision.action === 'relogin') {
-        this.logger.warn('Logging out the exhausted campus session', {
+        this.logger.warn('Signing out before reconnecting to the campus portal', {
           reason: decision.reason,
         });
         await this.portal.logout(this.credentials, portalStatus);
@@ -424,7 +424,7 @@ class Watchdog {
       await this.sleeper(this.config.monitor.postLoginDelaySeconds * 1000);
       const probes = await this.probes();
       succeeded = connectivityHealthy(probes);
-      this.logger[succeeded ? 'info' : 'warn']('Post-login connectivity verification finished', {
+      this.logger[succeeded ? 'info' : 'warn']('Checked internet access after signing in', {
         restored: succeeded,
         probes,
       });
@@ -449,7 +449,7 @@ class Watchdog {
 
     this.state.consecutiveFailures += 1;
     this.persist();
-    this.logger.warn('All required connectivity probes failed', {
+    this.logger.warn('None of the required probes reached the internet', {
       consecutiveFailures: this.state.consecutiveFailures,
       probes,
     });
@@ -462,7 +462,7 @@ class Watchdog {
     try {
       portalStatus = await this.portal.status();
     } catch (error) {
-      this.logger.warn('Portal is unreachable; no authentication action will be taken', {
+      this.logger.warn('Could not reach the portal. Skipping this check.', {
         error: error.message,
       });
       return { state: 'portal-unreachable', probes, error: error.message };
@@ -470,11 +470,11 @@ class Watchdog {
 
     if (portalStatus.state === 'online') {
       if (!portalStatus.username) {
-        this.logger.error('The online campus account could not be identified; no action will be taken');
+        this.logger.error('Could not identify the signed-in account. Leaving the session unchanged.');
         return { state: 'account-unverified', probes, portalStatus };
       }
       if (!identitiesMatch(this.credentials.username, portalStatus.username)) {
-        this.logger.error('A different campus account is online; no action will be taken');
+        this.logger.error('Another account is signed in. Leaving its session unchanged.');
         return { state: 'account-mismatch', probes, portalStatus };
       }
       if (this.state.needsLogin) {
@@ -489,7 +489,7 @@ class Watchdog {
       portalStatus,
     });
     if (decision.action === 'none') {
-      this.logger.warn('Connectivity is down but relogin conditions are not satisfied', {
+      this.logger.warn('Internet access failed. Keeping the current portal session.', {
         reason: decision.reason,
         portalState: portalStatus.state,
         quotaKnown: Boolean(portalStatus.quota && portalStatus.quota.known),
@@ -500,7 +500,7 @@ class Watchdog {
     const recoveryMode = this.state.needsLogin && decision.action === 'login';
     const limit = rateLimitReason(this.state, this.config.monitor, Date.now(), recoveryMode);
     if (limit) {
-      this.logger.warn('Authentication action is rate-limited', { reason: limit });
+      this.logger.warn('Waiting before the next sign-in attempt', { reason: limit });
       return { state: 'rate-limited', probes, portalStatus, decision, limit };
     }
 

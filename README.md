@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/Yummybiu/ncut-campus-watchdog/actions/workflows/tests.yml/badge.svg)](https://github.com/Yummybiu/ncut-campus-watchdog/actions/workflows/tests.yml)
 
-北方工业大学校园网的 Windows 断线重连脚本。电脑还连着校园网、但已经上不了网时，脚本会先查门户的在线状态。偶尔丢一两个包不会触发登录，门户没响应时也不会反复提交密码。
+北方工业大学校园网的 Windows 断线重连脚本。电脑还连着校园网，网页却打不开时，脚本先检查外网是否可达。默认连续 3 轮都失败，才去查深澜门户的会话状态，决定是否需要重新登录。
 
 只用于恢复本人账号的连接。流量和计费按学校规定执行。
 
@@ -32,7 +32,7 @@ $app = "$env:LOCALAPPDATA\NCUTCampusWatchdog\app"
 & "$app\watchdog.ps1" -Once -DryRun
 ```
 
-这一步会访问门户和公网探针，写入日志和连续失败次数，但不会登录或退出。它也无法验证真实登录是否成功。
+`-Once` 只检查一轮。加上 `-DryRun` 后仍会访问公网探针、更新本地状态，达到失败阈值时也会查询门户，但不会登录或退出。网络正常时，窗口里可能没有输出。用 `Get-Help "$app\watchdog.ps1" -Full` 可以查看参数。
 
 确认诊断正常后，启动主监控。
 
@@ -88,7 +88,9 @@ Get-NetRoute -DestinationPrefix '10.0.0.250/32'
 Get-Content "$root\data\watchdog.log" -Tail 50
 ```
 
-`-Diagnose` 只做诊断。单独用 `-Once` 会执行一轮实际检查，可能触发重连。提交问题时请先遮掉诊断里的账号和 IP。
+`-Diagnose` 单独检查探针和门户，不会登录。`-Once` 单独使用时可能触发重连。提交问题时请先遮掉诊断里的账号和 IP。
+
+日志每行是一条 JSON。`consecutiveFailures` 记录连续失败的轮数，`reason` 说明这一轮为什么登录或暂时跳过。登录后再测外网，`restored` 才表示这次复查有没有通过。
 
 <details>
 <summary>本地文件、权限和隐私</summary>
